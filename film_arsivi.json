@@ -1,0 +1,18 @@
+[
+    {
+        "film_adi": "The Godfather",
+        "yonetmen": "Francis Ford Coppola"
+    },
+    {
+        "film_adi": "Inception",
+        "yonetmen": "Christopher Nolan"
+    },
+    {
+        "film_adi": "Pulp Fiction",
+        "yonetmen": "Quentin Tarantino"
+    },
+    {
+        "film_adi": "Interstellar",
+        "yonetmen": "Christopher Nolan"
+    }
+]

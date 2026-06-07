@@ -1,0 +1,986 @@
+line_number,content
+1,# This Python 3 environment comes with many helpful analytics libraries installed
+2,    # It is defined by the kaggle/python Docker image: https://github.com/kaggle/docker-python
+3,"    # For example, here's several helpful packages to load"
+4,
+5,    import numpy as np # linear algebra
+6,"    import pandas as pd # data processing, CSV file I/O (e.g. pd.read_csv)"
+7,
+8,"    # Input data files are available in the read-only ""../input/"" directory"
+9,"    # For example, running this (by clicking run or pressing Shift+Enter) will list all files under the input directory"
+10,
+11,    import os
+12,"    for dirname, _, filenames in os.walk('/kaggle/input'):"
+13,        for filename in filenames:
+14,"            print(os.path.join(dirname, filename))"
+15,
+16,"    # You can write up to 20GB to the current directory (/kaggle/working/) that gets preserved as output when you create a version using ""Save & Run All"" "
+17,"    # You can also write temporary files to /kaggle/temp/, but they won't be saved outside of the current session"
+18,
+19,    /kaggle/input/german-house-prices/germany_housing_data_14.07.2020.csv
+20,
+21,İçindekiler
+22,
+23,-   1. Gerekli Kütüphanelerin İndirilmesi
+24,
+25,-   2. Veri Setlerinin Yüklenmesi
+26,
+27,-   3. Veri Seti Hakkında
+28,
+29,-   4. Tanımlayıcı İstatistikler
+30,
+31,-   5.Eksik(Boş) Gözlemlerin Değerlendirilmesi
+32,
+33,-   6. Aykırı Gözlemlerin Değerlendirilmesi
+34,
+35,-   7. Veri Dağılımı İncelenmesi ve Normalizasyon
+36,
+37,-   8. Veri Dönüştürülmesi
+38,
+39,-   9. Veri Setinin Ayrıştırılması
+40,
+41,-   10. Modellerin Uygulanması
+42,
+43,-   -   10.1. Doğrusa Regresyon
+44,
+45,-   -   10.2. Karra Ağacı Regresyon
+46,
+47,-   -   10.3. Rasgele Orman Regresyonu
+48,
+49,-   -   10.4. Gradient Boosting Regressor
+50,
+51,-   -   10.5. LASSO REGRESYON
+52,
+53,-   -   10.6. Ridge Regresyon
+54,
+55,-   -   10.7. Linear Support Vector Machine Regresyon
+56,
+57,-   11. Sonuç
+58,
+59,    import matplotlib.pyplot as plt
+60,    import seaborn as sns
+61,    import pandas as pd
+62,    color = sns.color_palette()
+63,"    get_ipython().run_line_magic('matplotlib', 'inline')"
+64,    import plotly.offline as py
+65,    py.init_notebook_mode(connected=True)
+66,    import plotly.graph_objs as go
+67,    import plotly.tools as tls
+68,    import plotly.express as px
+69,    import numpy as np
+70,    from sklearn.tree import DecisionTreeRegressor
+71,    import numpy as np
+72,    import matplotlib.pyplot as plt
+73,    from scipy.stats import pearsonr
+74,    from sklearn import datasets
+75,    from sklearn.decomposition import PCA
+76,    from sklearn.preprocessing import StandardScaler
+77,    from sklearn.pipeline import make_pipeline
+78,    from scipy import stats
+79,"    from sklearn.model_selection import KFold,cross_val_score, train_test_split"
+80,    from sklearn.metrics import mean_squared_error
+81,    import xgboost as xgb
+82,    import lightgbm as lgb
+83,    from xgboost import XGBRegressor
+84,"    from sklearn.linear_model import LinearRegression, Lasso, Ridge"
+85,    from sklearn.svm import LinearSVR
+86,    from sklearn.svm import SVR
+87,    import matplotlib.pyplot as plt
+88,    from sklearn import datasets
+89,    from sklearn.cluster import KMeans
+90,    import sklearn.metrics as sm
+91,"    from sklearn                        import metrics, svm"
+92,    from sklearn.linear_model           import LinearRegression
+93,    from sklearn.linear_model           import LogisticRegression
+94,    from sklearn.tree                   import DecisionTreeClassifier
+95,    from sklearn.neighbors              import KNeighborsClassifier
+96,    from sklearn.discriminant_analysis  import LinearDiscriminantAnalysis
+97,    from sklearn.naive_bayes            import GaussianNB
+98,    from sklearn.svm                    import SVC
+99,
+100,    <IPython.core.display.HTML object>
+101,
+102,Veri Setinin Yüklenmesi
+103,
+104,"    df = pd.read_csv(""/kaggle/input/german-house-prices/germany_housing_data_14.07.2020.csv"")"
+105,
+106,Veri Setinin Hikayesi
+107,
+108,-   Veri Seti Almanya Emlak Piyasası verilerini içermektedir.Veriler
+109,    Immo Scout 24 sitesi üzerinden çekilmiştir. Ham veri setinde 26 adet
+110,    değişken bulunmaktadır. Bunlar;
+111,-   Price : Ev Fiyatları
+112,"-   Type : Ev Tipi (Dubleks, Teraslı, Müstakil vb.)"
+113,-   Living_space: Yaşam alanı anlamına gelmektedir. Ev metrekaresini
+114,    belirtir.
+115,-   Lot : Parsel
+116,-   Usable_area
+117,-   Free_of_Relation
+118,-   Rooms : Oda Sayısını belirtir
+119,-   Bedrooms : Yatak Odası sayısı
+120,-   Bathrooms : Banyo sayısı
+121,-   Floors: Evin katı
+122,-   Year_built : Binanın Yaşı
+123,-   Furnishing_quality
+124,-   Year_renovated : Binaın yeniden yapılanma yıl
+125,-   Condition: Havalandırma
+126,-   Heating : Isıtma
+127,-   Energy_source
+128,-   Energy_certificate : Enerji sertifikası (var/yok)
+129,-   Energy_certificate_type : Enerji sertifikası tipi
+130,-   Energy_consumption
+131,-   Energy_efficiency_class : Enerji sertifikası sınıfı
+132,-   State: Eyalet
+133,-   City : Şehir
+134,-   Place : Semt
+135,-   Garages :Garajlar
+136,-   Garagetype : Garaj Tipi
+137,
+138,Tanımlayıcı İstatistikler
+139,
+140,    print(df.shape)
+141,
+142,"    (10552, 26)"
+143,
+144,    df.ndim
+145,
+146,    2
+147,
+148,    df.axes
+149,
+150,"    [RangeIndex(start=0, stop=10552, step=1),"
+151,"     Index(['Unnamed: 0', 'Price', 'Type', 'Living_space', 'Lot', 'Usable_area',"
+152,"            'Free_of_Relation', 'Rooms', 'Bedrooms', 'Bathrooms', 'Floors',"
+153,"            'Year_built', 'Furnishing_quality', 'Year_renovated', 'Condition',"
+154,"            'Heating', 'Energy_source', 'Energy_certificate',"
+155,"            'Energy_certificate_type', 'Energy_consumption',"
+156,"            'Energy_efficiency_class', 'State', 'City', 'Place', 'Garages',"
+157,"            'Garagetype'],"
+158,           dtype='object')]
+159,
+160,
+161,    df.head()#Fist 5 observations
+162,
+163,       Unnamed: 0     Price               Type  Living_space    Lot  Usable_area  \
+164,    0           0  498000.0  Multiple dwelling        106.00  229.0          NaN   
+165,    1           1  495000.0  Mid-terrace house        140.93  517.0        20.00   
+166,    2           2  749000.0          Farmhouse        162.89   82.0        37.62   
+167,    3           3  259000.0          Farmhouse        140.00  814.0          NaN   
+168,    4           4  469000.0  Multiple dwelling        115.00  244.0          NaN   
+169,
+170,          Free_of_Relation  Rooms  Bedrooms  Bathrooms  ...  \
+171,    0          01.10.2020     5.5       3.0        1.0  ...   
+172,    1          01.01.2021     6.0       3.0        2.0  ...   
+173,    2          01.07.2020     5.0       3.0        2.0  ...   
+174,    3   nach Vereinbarung     4.0       NaN        2.0  ...   
+175,    4              sofort     4.5       2.0        1.0  ...   
+176,
+177,                 Energy_source   Energy_certificate Energy_certificate_type  \
+178,    0                     Gas             available      demand certificate   
+179,    1                      NaN  not required by law                     NaN   
+180,"    2   Fernwärme, Bioenergie             available      demand certificate   "
+181,    3                   Strom             available      demand certificate   
+182,    4                      Öl             available      demand certificate   
+183,
+184,       Energy_consumption Energy_efficiency_class              State  \
+185,    0                 NaN                      D   Baden-Württemberg   
+186,    1                 NaN                     NaN  Baden-Württemberg   
+187,    2                 NaN                      B   Baden-Württemberg   
+188,    3                 NaN                      G   Baden-Württemberg   
+189,    4                 NaN                      F   Baden-Württemberg   
+190,
+191,                    City                    Place Garages   Garagetype  
+192,    0      Bodenseekreis              Bermatingen     2.0  Parking lot  
+193,    1   Konstanz (Kreis)                    Engen     7.0  Parking lot  
+194,    2  Esslingen (Kreis)               Ostfildern     1.0       Garage  
+195,    3   Waldshut (Kreis)  Bonndorf im Schwarzwald     1.0       Garage  
+196,    4  Esslingen (Kreis)  Leinfelden-Echterdingen     1.0       Garage  
+197,
+198,    [5 rows x 26 columns]
+199,
+200,    df.tail()#last 5 observations
+201,
+202,           Unnamed: 0      Price               Type  Living_space     Lot  \
+203,    10547       10547  1495000.0   Special property        167.00   683.0   
+204,    10548       10548   449000.0  Mid-terrace house        222.00  4000.0   
+205,    10549       10549   678000.0  Mid-terrace house        142.00   377.0   
+206,    10550       10550   419900.0  Mid-terrace house        120.83   501.0   
+207,    10551       10551   699000.0  Multiple dwelling        145.00   357.0   
+208,
+209,           Usable_area     Free_of_Relation  Rooms  Bedrooms  Bathrooms  ...  \
+210,    10547         63.0   nach Vereinbarung     6.5       4.0        3.0  ...   
+211,    10548          NaN                  NaN    6.0       5.0        3.0  ...   
+212,    10549          NaN          31.07.2021     4.0       3.0        NaN  ...   
+213,    10550          NaN              sofort     5.0       NaN        1.0  ...   
+214,    10551          NaN                  NaN    5.5       4.0        1.0  ...   
+215,
+216,           Energy_source  Energy_certificate  Energy_certificate_type  \
+217,    10547     Fernwärme            available  consumption certificate   
+218,    10548      Erdwärme            available       demand certificate   
+219,    10549            NaN                 NaN                      NaN   
+220,    10550            NaN           available       demand certificate   
+221,"    10551    Solar, Gas            available       demand certificate   "
+222,
+223,           Energy_consumption Energy_efficiency_class           State  \
+224,    10547               113.2                      D           Bayern   
+225,    10548                 NaN                     A+   Sachsen-Anhalt   
+226,    10549                 NaN                     NaN          Bayern   
+227,    10550                 NaN                     A+   Sachsen-Anhalt   
+228,    10551                 NaN                      A           Bayern   
+229,
+230,                             City           Place Garages   Garagetype  
+231,    10547                 München         Perlach     1.0       Garage  
+232,    10548  Altmarkkreis Salzwedel       Henningen     4.0  Parking lot  
+233,    10549        Augsburg (Kreis)  Untermeitingen     2.0       Garage  
+234,    10550           Börde (Kreis)     Wolmirstedt     1.0       Garage  
+235,    10551        Augsburg (Kreis)         Diedorf     2.0       Garage  
+236,
+237,    [5 rows x 26 columns]
+238,
+239,    df.dtypes #Verilerin Tipleri
+240,
+241,    Unnamed: 0                   int64
+242,    Price                      float64
+243,    Type                        object
+244,    Living_space               float64
+245,    Lot                        float64
+246,    Usable_area                float64
+247,    Free_of_Relation            object
+248,    Rooms                      float64
+249,    Bedrooms                   float64
+250,    Bathrooms                  float64
+251,    Floors                     float64
+252,    Year_built                 float64
+253,    Furnishing_quality          object
+254,    Year_renovated             float64
+255,    Condition                   object
+256,    Heating                     object
+257,    Energy_source               object
+258,    Energy_certificate          object
+259,    Energy_certificate_type     object
+260,    Energy_consumption         float64
+261,    Energy_efficiency_class     object
+262,    State                       object
+263,    City                        object
+264,    Place                       object
+265,    Garages                    float64
+266,    Garagetype                  object
+267,    dtype: object
+268,
+269,    df.describe().T #Variable Names and their Data Types
+270,
+271,                          count           mean            std     min        25%  \
+272,    Unnamed: 0          10552.0    5275.500000    3046.244354     0.0    2637.75   
+273,    Price               10552.0  556685.086716  608741.002457     0.0  250000.00   
+274,    Living_space        10552.0     216.721008     172.421321     0.0     130.00   
+275,    Lot                 10552.0    1491.659004    8582.361675     0.0     370.00   
+276,    Usable_area          5568.0     134.300424     188.814089     0.0      48.00   
+277,    Rooms               10552.0       7.388978       5.378126     1.0       5.00   
+278,    Bedrooms             6878.0       4.169817       2.577169     0.0       3.00   
+279,    Bathrooms            8751.0       2.308993       1.742330     0.0       1.00   
+280,    Floors               7888.0       2.283976       0.821288     0.0       2.00   
+281,    Year_built           9858.0    1958.821465      55.958072  1300.0    1935.00   
+282,    Year_renovated       5349.0    2010.706300      10.548651  1900.0    2006.00   
+283,    Energy_consumption   2433.0     117.663111      54.023207     5.1      83.17   
+284,    Garages              8592.0       2.698673       3.195068     1.0       1.00   
+285,
+286,                               50%        75%          max  
+287,    Unnamed: 0            5275.500    7913.25     10551.00  
+288,    Price               405215.000  655000.00  13000000.00  
+289,    Living_space           176.775     250.00      5600.00  
+290,    Lot                    656.500    1047.00    547087.00  
+291,    Usable_area             80.000     150.25      4034.00  
+292,    Rooms                    6.000       8.00       170.00  
+293,    Bedrooms                 4.000       5.00        61.00  
+294,    Bathrooms                2.000       3.00        44.00  
+295,    Floors                   2.000       3.00        13.00  
+296,    Year_built            1971.000    1996.00      2022.00  
+297,    Year_renovated        2015.000    2018.00      2206.00  
+298,    Energy_consumption     112.700     146.00       503.94  
+299,    Garages                  2.000       3.00        70.00  
+300,
+301,    df.State.unique()
+302,
+303,"    array(['Baden-Württemberg', 'Rheinland-Pfalz', 'Bayern', 'Hessen',"
+304,"           'Berlin', nan, 'Brandenburg', 'Bremen', 'Niedersachsen', 'Hamburg',"
+305,"           'Nordrhein-Westfalen', 'Mecklenburg-Vorpommern',"
+306,"           'Schleswig-Holstein', 'Saarland', 'Sachsen', 'Sachsen-Anhalt',"
+307,"           'Thüringen'], dtype=object)"
+308,
+309,    df.Place.unique()
+310,
+311,"    array(['Bermatingen', 'Engen', 'Ostfildern', ..., 'Bad Tennstedt',"
+312,"           'Bernterode (bei Heilbad Heiligenstadt)', 'Zwötzen/Liebschwitz'],"
+313,          dtype=object)
+314,
+315,    df.Type.unique()
+316,
+317,"    array(['Multiple dwelling', 'Mid-terrace house', 'Farmhouse', 'Duplex',"
+318,"           'Single dwelling', 'Residential property', 'Special property',"
+319,"           'Bungalow', 'Villa', 'Corner house', nan, 'Castle'], dtype=object)"
+320,
+321,"    df.groupby(""City"")[""Price""].aggregate([""min"", ""max""]).sort_values(""min"")"
+322,
+323,                                   min         max
+324,    City                                          
+325,    Lippe (Kreis)                  0.0   2300000.0
+326,    Görlitz (Kreis)                0.0   1299000.0
+327,    Harz (Kreis)                   0.0    750000.0
+328,    Steinfurt (Kreis)              0.0   1995000.0
+329,    Freudenstadt (Kreis)           0.0   1350000.0
+330,    ...                            ...         ...
+331,    Wedding (Wedding)        2950000.0  11000000.0
+332,    Blankenese               4500000.0   4500000.0
+333,    Neukölln (Neukölln)      6000000.0   6000000.0
+334,    Lübars (Reinickendorf)   6300000.0   6300000.0
+335,    Mitte                   10800000.0  10800000.0
+336,
+337,    [534 rows x 2 columns]
+338,
+339,Korelasyon
+340,
+341,"    df.corr().style.background_gradient(cmap=""mako"").set_precision(4)"
+342,
+343,    /opt/conda/lib/python3.7/site-packages/ipykernel_launcher.py:1: FutureWarning:
+344,
+345,    this method is deprecated in favour of `Styler.format(precision=..)`
+346,
+347,    <pandas.io.formats.style.Styler at 0x7fe5937702d0>
+348,
+349,    corrstatistics = df.corr()
+350,"    f, ax = plt.subplots(figsize=(16,8))"
+351,"    sns.heatmap(corrstatistics, cmap='coolwarm', vmax=0.2, square=True);"
+352,
+353,[]
+354,
+355,Boş Gözlem
+356,
+357,Evlerin girilmiş olan verileri ve şartları her ev için aynı olmadığından
+358,dolayı fazlasıyla boş veri bulunmaktadır. Bu veriler incelenecek ve
+359,üstünde gerekli işlemler uygulanacaktır.
+360,
+361,    df.isna().sum()
+362,
+363,    Unnamed: 0                    0
+364,    Price                         0
+365,    Type                        402
+366,    Living_space                  0
+367,    Lot                           0
+368,    Usable_area                4984
+369,    Free_of_Relation           3569
+370,    Rooms                         0
+371,    Bedrooms                   3674
+372,    Bathrooms                  1801
+373,    Floors                     2664
+374,    Year_built                  694
+375,    Furnishing_quality         2726
+376,    Year_renovated             5203
+377,    Condition                   323
+378,    Heating                     584
+379,    Energy_source              1227
+380,    Energy_certificate          755
+381,    Energy_certificate_type    3526
+382,    Energy_consumption         8119
+383,    Energy_efficiency_class    4819
+384,    State                         1
+385,    City                          1
+386,    Place                       290
+387,    Garages                    1960
+388,    Garagetype                 1960
+389,    dtype: int64
+390,
+391,    df1=df.dropna()
+392,    print(df1.shape)#Bu durumda eksik veriler silinince veri boyutu çok azalıyor. Boş gözlem yüzdesi 
+393,
+394,"    (146, 26)"
+395,
+396,    #Veri setinin % kaçı boş gözlemdir?
+397,    missing_values_count = df.isnull().sum()
+398,    total_cells = np.product(df.shape)
+399,    total_missing = missing_values_count.sum()
+400,    (total_missing/total_cells) * 100
+401,
+402,    17.963054761765907
+403,
+404,    #Sütun bazında eksik değer yüzdesine bakacak olursak ;
+405,    def missing_values_percentage(df):
+406,        missing_values =df.isnull().sum()
+407,        percentage= 100*df.isnull().sum()/len(df)
+408,"        missing_values_percentage=pd.concat([missing_values, percentage], axis=1)"
+409,"        missing_values_table = missing_values_percentage.rename(columns={0:'Missing Values', 1: '%'})"
+410,        return missing_values_table
+411,    missing_values_percentage(df)
+412,
+413,                             Missing Values          %
+414,    Unnamed: 0                            0   0.000000
+415,    Price                                 0   0.000000
+416,    Type                                402   3.809704
+417,    Living_space                          0   0.000000
+418,    Lot                                   0   0.000000
+419,    Usable_area                        4984  47.232752
+420,    Free_of_Relation                   3569  33.822972
+421,    Rooms                                 0   0.000000
+422,    Bedrooms                           3674  34.818044
+423,    Bathrooms                          1801  17.067854
+424,    Floors                             2664  25.246399
+425,    Year_built                          694   6.576952
+426,    Furnishing_quality                 2726  25.833965
+427,    Year_renovated                     5203  49.308188
+428,    Condition                           323   3.061031
+429,    Heating                             584   5.534496
+430,    Energy_source                      1227  11.628127
+431,    Energy_certificate                  755   7.155042
+432,    Energy_certificate_type            3526  33.415466
+433,    Energy_consumption                 8119  76.942760
+434,    Energy_efficiency_class            4819  45.669067
+435,    State                                 1   0.009477
+436,    City                                  1   0.009477
+437,    Place                               290   2.748294
+438,    Garages                            1960  18.574678
+439,    Garagetype                         1960  18.574678
+440,
+441,    null_values=len(df)*.9
+442,"    df.dropna(thresh= null_values, axis=1, inplace=True)"
+443,    df# ekik değer yüzdesi %00 ve üzeri olan sutünlar silindi
+444,
+445,           Unnamed: 0      Price               Type  Living_space     Lot  Rooms  \
+446,    0               0   498000.0  Multiple dwelling        106.00   229.0    5.5   
+447,    1               1   495000.0  Mid-terrace house        140.93   517.0    6.0   
+448,    2               2   749000.0          Farmhouse        162.89    82.0    5.0   
+449,    3               3   259000.0          Farmhouse        140.00   814.0    4.0   
+450,    4               4   469000.0  Multiple dwelling        115.00   244.0    4.5   
+451,    ...           ...        ...                ...           ...     ...    ...   
+452,    10547       10547  1495000.0   Special property        167.00   683.0    6.5   
+453,    10548       10548   449000.0  Mid-terrace house        222.00  4000.0    6.0   
+454,    10549       10549   678000.0  Mid-terrace house        142.00   377.0    4.0   
+455,    10550       10550   419900.0  Mid-terrace house        120.83   501.0    5.0   
+456,    10551       10551   699000.0  Multiple dwelling        145.00   357.0    5.5   
+457,
+458,           Year_built                             Condition          Heating  \
+459,    0          2005.0                            modernized  central heating   
+460,    1          1994.0                            modernized    stove heating   
+461,    2          2013.0                           dilapidated    stove heating   
+462,    3          1900.0                           fixer-upper  central heating   
+463,    4          1968.0                           refurbished  central heating   
+464,    ...           ...                                   ...              ...   
+465,    10547      1976.0  first occupation after refurbishment    stove heating   
+466,    10548      2017.0                           dilapidated      oil heating   
+467,    10549      2021.0                           dilapidated  central heating   
+468,    10550      2019.0                                   NaN    stove heating   
+469,    10551      2015.0                           dilapidated      oil heating   
+470,
+471,            Energy_certificate              State                    City  \
+472,    0                available  Baden-Württemberg           Bodenseekreis   
+473,    1      not required by law  Baden-Württemberg        Konstanz (Kreis)   
+474,    2                available  Baden-Württemberg       Esslingen (Kreis)   
+475,    3                available  Baden-Württemberg        Waldshut (Kreis)   
+476,    4                available  Baden-Württemberg       Esslingen (Kreis)   
+477,    ...                    ...                ...                     ...   
+478,    10547            available             Bayern                 München   
+479,    10548            available     Sachsen-Anhalt  Altmarkkreis Salzwedel   
+480,    10549                  NaN             Bayern        Augsburg (Kreis)   
+481,    10550            available     Sachsen-Anhalt           Börde (Kreis)   
+482,    10551            available             Bayern        Augsburg (Kreis)   
+483,
+484,                             Place  
+485,    0                  Bermatingen  
+486,    1                        Engen  
+487,    2                   Ostfildern  
+488,    3      Bonndorf im Schwarzwald  
+489,    4      Leinfelden-Echterdingen  
+490,    ...                        ...  
+491,    10547                  Perlach  
+492,    10548                Henningen  
+493,    10549           Untermeitingen  
+494,    10550              Wolmirstedt  
+495,    10551                  Diedorf  
+496,
+497,    [10552 rows x 13 columns]
+498,
+499,    df.shape
+500,
+501,"    (10552, 13)"
+502,
+503,"    for col in ['Type', 'Year_built', 'Condition', 'Heating', 'Energy_certificate', 'Place', 'City', 'State']:"
+504,        df[col] = df[col].fillna((0))#Geriye kalan boş değerler doldurulmuş o0ldu
+505,
+506,    df.dropna(inplace=True)
+507,
+508,    df.isnull().sum()
+509,
+510,    Unnamed: 0            0
+511,    Price                 0
+512,    Type                  0
+513,    Living_space          0
+514,    Lot                   0
+515,    Rooms                 0
+516,    Year_built            0
+517,    Condition             0
+518,    Heating               0
+519,    Energy_certificate    0
+520,    State                 0
+521,    City                  0
+522,    Place                 0
+523,    dtype: int64
+524,
+525,"    plt.figure(figsize =(10, 5))"
+526,    sns.heatmap(df.isnull())
+527,
+528,    <AxesSubplot:>
+529,
+530,[]
+531,
+532,    df.head()
+533,
+534,       Unnamed: 0     Price               Type  Living_space    Lot  Rooms  \
+535,    0           0  498000.0  Multiple dwelling        106.00  229.0    5.5   
+536,    1           1  495000.0  Mid-terrace house        140.93  517.0    6.0   
+537,    2           2  749000.0          Farmhouse        162.89   82.0    5.0   
+538,    3           3  259000.0          Farmhouse        140.00  814.0    4.0   
+539,    4           4  469000.0  Multiple dwelling        115.00  244.0    4.5   
+540,
+541,       Year_built    Condition          Heating   Energy_certificate  \
+542,    0      2005.0   modernized  central heating            available   
+543,    1      1994.0   modernized    stove heating  not required by law   
+544,    2      2013.0  dilapidated    stove heating            available   
+545,    3      1900.0  fixer-upper  central heating            available   
+546,    4      1968.0  refurbished  central heating            available   
+547,
+548,                   State               City                    Place  
+549,    0  Baden-Württemberg      Bodenseekreis              Bermatingen  
+550,    1  Baden-Württemberg   Konstanz (Kreis)                    Engen  
+551,    2  Baden-Württemberg  Esslingen (Kreis)               Ostfildern  
+552,    3  Baden-Württemberg   Waldshut (Kreis)  Bonndorf im Schwarzwald  
+553,    4  Baden-Württemberg  Esslingen (Kreis)  Leinfelden-Echterdingen  
+554,
+555,****Aykırı Değer Analizi****
+556,
+557,Verilerin birbirinden çok fazla ayrıştırcı özelliği olabilir. Bu durumda
+558,fiyat oldukça değişecek ve aykırı gözlemler çıkacaktır.
+559,
+560,
+561,"    sns.boxplot(data=df,x=df[""Price""])"
+562,
+563,    <AxesSubplot:xlabel='Price'>
+564,
+565,[]
+566,
+567,"    print(""Highest allowed"",df['Price'].mean() + 3*df['Price'].std())"
+568,"    print(""Lowest allowed"",df['Price'].mean() - 3*df['Price'].std()) # 3 sigma uzaklık standart sapma hesaplanmış alt ve üst değerler bulunmuştur."
+569,
+570,    Highest allowed 2382908.094087479
+571,    Lowest allowed -1269537.9206549549
+572,
+573,    df[(df['Price'] > 238290.094087479) | (df['Price'] < -1269537.9206549549)]
+574,
+575,           Unnamed: 0      Price               Type  Living_space     Lot  Rooms  \
+576,    0               0   498000.0  Multiple dwelling        106.00   229.0    5.5   
+577,    1               1   495000.0  Mid-terrace house        140.93   517.0    6.0   
+578,    2               2   749000.0          Farmhouse        162.89    82.0    5.0   
+579,    3               3   259000.0          Farmhouse        140.00   814.0    4.0   
+580,    4               4   469000.0  Multiple dwelling        115.00   244.0    4.5   
+581,    ...           ...        ...                ...           ...     ...    ...   
+582,    10547       10547  1495000.0   Special property        167.00   683.0    6.5   
+583,    10548       10548   449000.0  Mid-terrace house        222.00  4000.0    6.0   
+584,    10549       10549   678000.0  Mid-terrace house        142.00   377.0    4.0   
+585,    10550       10550   419900.0  Mid-terrace house        120.83   501.0    5.0   
+586,    10551       10551   699000.0  Multiple dwelling        145.00   357.0    5.5   
+587,
+588,           Year_built                             Condition          Heating  \
+589,    0          2005.0                            modernized  central heating   
+590,    1          1994.0                            modernized    stove heating   
+591,    2          2013.0                           dilapidated    stove heating   
+592,    3          1900.0                           fixer-upper  central heating   
+593,    4          1968.0                           refurbished  central heating   
+594,    ...           ...                                   ...              ...   
+595,    10547      1976.0  first occupation after refurbishment    stove heating   
+596,    10548      2017.0                           dilapidated      oil heating   
+597,    10549      2021.0                           dilapidated  central heating   
+598,    10550      2019.0                                     0    stove heating   
+599,    10551      2015.0                           dilapidated      oil heating   
+600,
+601,            Energy_certificate              State                    City  \
+602,    0                available  Baden-Württemberg           Bodenseekreis   
+603,    1      not required by law  Baden-Württemberg        Konstanz (Kreis)   
+604,    2                available  Baden-Württemberg       Esslingen (Kreis)   
+605,    3                available  Baden-Württemberg        Waldshut (Kreis)   
+606,    4                available  Baden-Württemberg       Esslingen (Kreis)   
+607,    ...                    ...                ...                     ...   
+608,    10547            available             Bayern                 München   
+609,    10548            available     Sachsen-Anhalt  Altmarkkreis Salzwedel   
+610,    10549                    0             Bayern        Augsburg (Kreis)   
+611,    10550            available     Sachsen-Anhalt           Börde (Kreis)   
+612,    10551            available             Bayern        Augsburg (Kreis)   
+613,
+614,                             Place  
+615,    0                  Bermatingen  
+616,    1                        Engen  
+617,    2                   Ostfildern  
+618,    3      Bonndorf im Schwarzwald  
+619,    4      Leinfelden-Echterdingen  
+620,    ...                        ...  
+621,    10547                  Perlach  
+622,    10548                Henningen  
+623,    10549           Untermeitingen  
+624,    10550              Wolmirstedt  
+625,    10551                  Diedorf  
+626,
+627,    [8180 rows x 13 columns]
+628,
+629,    new_df = df[(df['Price'] < 2382908.094087479) & (df['Price'] > -1269537.9206549549)]
+630,    new_df
+631,
+632,           Unnamed: 0      Price               Type  Living_space     Lot  Rooms  \
+633,    0               0   498000.0  Multiple dwelling        106.00   229.0    5.5   
+634,    1               1   495000.0  Mid-terrace house        140.93   517.0    6.0   
+635,    2               2   749000.0          Farmhouse        162.89    82.0    5.0   
+636,    3               3   259000.0          Farmhouse        140.00   814.0    4.0   
+637,    4               4   469000.0  Multiple dwelling        115.00   244.0    4.5   
+638,    ...           ...        ...                ...           ...     ...    ...   
+639,    10547       10547  1495000.0   Special property        167.00   683.0    6.5   
+640,    10548       10548   449000.0  Mid-terrace house        222.00  4000.0    6.0   
+641,    10549       10549   678000.0  Mid-terrace house        142.00   377.0    4.0   
+642,    10550       10550   419900.0  Mid-terrace house        120.83   501.0    5.0   
+643,    10551       10551   699000.0  Multiple dwelling        145.00   357.0    5.5   
+644,
+645,           Year_built                             Condition          Heating  \
+646,    0          2005.0                            modernized  central heating   
+647,    1          1994.0                            modernized    stove heating   
+648,    2          2013.0                           dilapidated    stove heating   
+649,    3          1900.0                           fixer-upper  central heating   
+650,    4          1968.0                           refurbished  central heating   
+651,    ...           ...                                   ...              ...   
+652,    10547      1976.0  first occupation after refurbishment    stove heating   
+653,    10548      2017.0                           dilapidated      oil heating   
+654,    10549      2021.0                           dilapidated  central heating   
+655,    10550      2019.0                                     0    stove heating   
+656,    10551      2015.0                           dilapidated      oil heating   
+657,
+658,            Energy_certificate              State                    City  \
+659,    0                available  Baden-Württemberg           Bodenseekreis   
+660,    1      not required by law  Baden-Württemberg        Konstanz (Kreis)   
+661,    2                available  Baden-Württemberg       Esslingen (Kreis)   
+662,    3                available  Baden-Württemberg        Waldshut (Kreis)   
+663,    4                available  Baden-Württemberg       Esslingen (Kreis)   
+664,    ...                    ...                ...                     ...   
+665,    10547            available             Bayern                 München   
+666,    10548            available     Sachsen-Anhalt  Altmarkkreis Salzwedel   
+667,    10549                    0             Bayern        Augsburg (Kreis)   
+668,    10550            available     Sachsen-Anhalt           Börde (Kreis)   
+669,    10551            available             Bayern        Augsburg (Kreis)   
+670,
+671,                             Place  
+672,    0                  Bermatingen  
+673,    1                        Engen  
+674,    2                   Ostfildern  
+675,    3      Bonndorf im Schwarzwald  
+676,    4      Leinfelden-Echterdingen  
+677,    ...                        ...  
+678,    10547                  Perlach  
+679,    10548                Henningen  
+680,    10549           Untermeitingen  
+681,    10550              Wolmirstedt  
+682,    10551                  Diedorf  
+683,
+684,    [10371 rows x 13 columns]
+685,
+686,    upper_limit = df['Price'].mean() + 3*df['Price'].std()
+687,    lower_limit = df['Price'].mean() - 3*df['Price'].std()
+688,
+689,    df['Price'] = np.where(
+690,"        df['Price']>upper_limit,"
+691,"        upper_limit,"
+692,        np.where(
+693,"            df['Price']<lower_limit,"
+694,"            lower_limit,"
+695,            df['Price']
+696,        )
+697,    )
+698,
+699,    df['Price'].describe
+700,
+701,    <bound method NDFrame.describe of 0         498000.0
+702,    1         495000.0
+703,    2         749000.0
+704,    3         259000.0
+705,    4         469000.0
+706,               ...    
+707,    10547    1495000.0
+708,    10548     449000.0
+709,    10549     678000.0
+710,    10550     419900.0
+711,    10551     699000.0
+712,"    Name: Price, Length: 10552, dtype: float64>"
+713,
+714,"    sns.boxplot(data=df,x=df[""Price""])"
+715,"    plt.title(""Boxplot of Swiss Banknote Length "")"
+716,
+717,"    Text(0.5, 1.0, 'Boxplot of Swiss Banknote Length ')"
+718,
+719,[]
+720,
+721,Veri Normalizasyonu
+722,
+723,"    plt.subplots(figsize=(12, 9))"
+724,"    sns.distplot(df['Price'], fit = stats.norm)"
+725,"    (mu, sigma) = stats.norm.fit(df['Price'])"
+726,"    plt.legend(['Normal dist. ($\mu=$ {:.2f} and $\sigma = $ {: .2f})'.format(mu, sigma)], loc = 'best')"
+727,    plt.ylabel('Frekans')
+728,    fig = plt.figure()
+729,"    stats.probplot(df['Price'], plot = plt)"
+730,    plt.show()
+731,
+732,    /opt/conda/lib/python3.7/site-packages/seaborn/distributions.py:2619: FutureWarning:
+733,
+734,    `distplot` is a deprecated function and will be removed in a future version. Please adapt your code to use either `displot` (a figure-level function with similar flexibility) or `histplot` (an axes-level function for histograms).
+735,
+736,[]
+737,
+738,[]
+739,
+740,sağa çarpık bir dağılım görülmektedir. Karekök dönüşüm uygulanacak
+741,
+742,"    sqrt_live = np.sqrt(df[""Price""])"
+743,     
+744,    stats.skew(sqrt_live)
+745,
+746,    0.8574330994502639
+747,
+748,"    plt.subplots(figsize=(12, 9))"
+749,"    sns.distplot(sqrt_live, fit = stats.norm)"
+750,"    (mu, sigma) = stats.norm.fit(df['Price'])"
+751,"    plt.legend(['Normal dist. ($\mu=$ {:.2f} and $\sigma = $ {: .2f})'.format(mu, sigma)], loc = 'best')"
+752,    plt.ylabel('Frekans')
+753,    fig = plt.figure()
+754,"    stats.probplot(df['Price'], plot = plt)"
+755,    plt.show()
+756,
+757,    /opt/conda/lib/python3.7/site-packages/seaborn/distributions.py:2619: FutureWarning:
+758,
+759,    `distplot` is a deprecated function and will be removed in a future version. Please adapt your code to use either `displot` (a figure-level function with similar flexibility) or `histplot` (an axes-level function for histograms).
+760,
+761,[]
+762,
+763,[]
+764,
+765,"    fig, (ax1, ax2) = plt.subplots(1, 2, figsize = (15, 6))"
+766,     
+767,"    sns.histplot(ax = ax1, data = df[""Price""],kde=True)"
+768,"    ax1.set_title(""Raw Data"")"
+769,     
+770,"    sns.histplot(ax = ax2, data = sqrt_live)"
+771,"    ax2.set_title(""After Square Root Transformation "")"
+772,     
+773,    plt.show()
+774,
+775,[]
+776,
+777,Data Visualizations
+778,
+779,"    sns.scatterplot(x=""Price"",y='Year_built',hue=""Year_built"", data=df)"
+780,
+781,"    <AxesSubplot:xlabel='Price', ylabel='Year_built'>"
+782,
+783,[]
+784,
+785,"    sns.boxplot(x=""Type"", y=""Price"", data=df)"
+786,
+787,"    <AxesSubplot:xlabel='Type', ylabel='Price'>"
+788,
+789,[]
+790,
+791,Label Encoder
+792,
+793,Algoritmaları uygulayabilmek için veri setimiz içinde değişkenler
+794,sayısal tipte olmalıdır. Bu sebeple burada kategorik veriler sayısaa
+795,dönüştürülecektir.
+796,
+797,"    columns=('Type', 'Year_built', 'Condition', 'Heating', 'Energy_certificate', 'Place', 'City', 'State',)"
+798,
+799,    from sklearn import preprocessing
+800,    for c in columns:
+801,        label_encoder = preprocessing.LabelEncoder() 
+802,        label_encoder.fit(list(df[c].values))
+803,        df[c]=label_encoder.transform(list(df[c].values))
+804,
+805,    df
+806,
+807,           Unnamed: 0      Price  Type  Living_space     Lot  Rooms  Year_built  \
+808,    0               0   498000.0     7        106.00   229.0    5.5         275   
+809,    1               1   495000.0     6        140.93   517.0    6.0         264   
+810,    2               2   749000.0     5        162.89    82.0    5.0         283   
+811,    3               3   259000.0     5        140.00   814.0    4.0         171   
+812,    4               4   469000.0     7        115.00   244.0    4.5         238   
+813,    ...           ...        ...   ...           ...     ...    ...         ...   
+814,    10547       10547  1495000.0    10        167.00   683.0    6.5         246   
+815,    10548       10548   449000.0     6        222.00  4000.0    6.0         287   
+816,    10549       10549   678000.0     6        142.00   377.0    4.0         291   
+817,    10550       10550   419900.0     6        120.83   501.0    5.0         289   
+818,    10551       10551   699000.0     7        145.00   357.0    5.5         285   
+819,
+820,           Condition  Heating  Energy_certificate  State  City  Place  
+821,    0              8        1                   1      1    56    410  
+822,    1              8       11                   3      1   237   1074  
+823,    2              3       11                   1      1   122   3208  
+824,    3              6        1                   1      1   500    543  
+825,    4              9        1                   1      1   122   2427  
+826,    ...          ...      ...                 ...    ...   ...    ...  
+827,    10547          5       11                   1      2   312   3259  
+828,    10548          3        9                   1     14    13   1769  
+829,    10549          3        1                   0      2    28   4226  
+830,    10550          0       11                   1     14    72   4648  
+831,    10551          3        9                   1      2    28    852  
+832,
+833,    [10552 rows x 13 columns]
+834,
+835,Split Arrays
+836,
+837,    from sklearn.model_selection import train_test_split
+838,    from sklearn.datasets import make_classification
+839,    from collections import Counter
+840,    import statsmodels.api as sm
+841,
+842,"    y=df['Price'] #Çıktı değişken: Bağımlı değişken, hedef değişken"
+843,
+844,"    X = df.drop('Price', axis=""columns"")#Girdi değişken: Bağımsız değişken"
+845,    y = y.values
+846,
+847,"    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.3, random_state=7)"
+848,
+849,"    len(X), len(y)"
+850,
+851,"    (10552, 10552)"
+852,
+853,"    len(X_train), len(X_test)"
+854,
+855,"    (7386, 3166)"
+856,
+857,Modelleme
+858,
+859,Doğrusal Regresyon
+860,
+861,    from sklearn import linear_model
+862,    from sklearn.linear_model import LinearRegression
+863,    model = LinearRegression()
+864,"    model.fit(X_train, y_train)"
+865,    y_predict = model.predict(X_test)
+866,
+867,"    model.score(X_train, y_train)"
+868,
+869,    0.3349960656517653
+870,
+871,"    model.score(X_test, y_test)"
+872,
+873,    0.35578479943313945
+874,
+875,"    print(""Doğruluk oranı :  "", model.score(X_test, y_test)* 100)"
+876,
+877,    Doğruluk oranı :   35.578479943313944
+878,
+879,Veri Seti Model Çık
+880,
+881,Karar Ağacı Regresyon
+882,
+883,    dtreg = DecisionTreeRegressor(random_state = 100)
+884,"    dtreg.fit(X_train, y_train)"
+885,    y_predict = dtreg.predict(X_test)
+886,
+887,"    dtreg.score(X_train, y_train)"
+888,
+889,    1.0
+890,
+891,"    dtreg.score(X_test, y_test)"
+892,
+893,    0.08057358057319253
+894,
+895,"    print(""Doğruluk oranı :  "", dtreg.score(X_test, y_test)* 100)"
+896,
+897,    Doğruluk oranı :   8.057358057319252
+898,
+899,Rastgele Orman Regresyonu(RandomForestRegression)
+900,
+901,    from sklearn.ensemble import RandomForestRegressor
+902,    model = RandomForestRegressor(n_estimators = 1000)
+903,
+904,"    model.fit(X_train, y_train)"
+905,
+906,    RandomForestRegressor(n_estimators=1000)
+907,
+908,"    model.score(X_test, y_test)"
+909,
+910,    0.5543870098250903
+911,
+912,"    print(""Doğruluk oranı :"", model.score(X_test, y_test)*100)"
+913,
+914,    Doğruluk oranı : 55.438700982509026
+915,
+916,Gradient Boosting Regressor
+917,
+918,    from sklearn.ensemble import GradientBoostingRegressor
+919,"    GBR = GradientBoostingRegressor(n_estimators = 100, max_depth = 4)"
+920,
+921,"    GBR.fit(X_train, y_train)"
+922,
+923,    GradientBoostingRegressor(max_depth=4)
+924,
+925,"    print('Doğruluk Oranı: ', GBR.score(X_test, y_test)*100)"
+926,
+927,    Doğruluk Oranı:  59.395317143097884
+928,
+929,LASSO REGRESYON
+930,
+931,"Lasso (Least Absolute Shrinkage and Selection Operator) Regresyon, en"
+932,küçük kareler(EKK) yöntemine alternatif yanlı tahmin yöntemlerinden
+933,biridir.
+934,
+935,    from sklearn import linear_model
+936,    lasso_reg = linear_model.Lasso()
+937,"    lasso_reg.fit(X_train, y_train)"
+938,    y_predict = lasso_reg.predict(X_test)
+939,
+940,"    lasso_reg.score(X_train, y_train)"
+941,
+942,    0.3349960656386287
+943,
+944,"    print(""Doğruluk oranı :"", lasso_reg.score(X_test, y_test)*100)"
+945,
+946,    Doğruluk oranı : 35.578466364985964
+947,
+948,Ridge Regresyon
+949,
+950,    from sklearn.linear_model import Ridge
+951,    ridge_reg = Ridge()
+952,"    ridge_reg.fit(X_train, y_train)"
+953,    y_predict = ridge_reg.predict(X_test)
+954,
+955,"    ridge_reg.score(X_train, y_train)"
+956,
+957,    0.334996065469065
+958,
+959,"    print(""Doğruluk oranı :"", ridge_reg.score(X_test, y_test)*100)"
+960,
+961,    Doğruluk oranı : 35.57848933011321
+962,
+963,Linear Support Vector Machine Regresyon (Linear SVR
+964,
+965,    from sklearn.svm import LinearSVR
+966,"    lsvr = LinearSVR(verbose=0, dual=True)"
+967,"    lsvr.fit(X_train, y_train)"
+968,
+969,    /opt/conda/lib/python3.7/site-packages/sklearn/svm/_base.py:1208: ConvergenceWarning:
+970,
+971,"    Liblinear failed to converge, increase the number of iterations."
+972,
+973,    LinearSVR()
+974,
+975,    lsvr_pred = lsvr.predict(X_test)
+976,"    lsvr_pred= lsvr_pred.reshape(-1,1)"
+977,
+978,"    print(""Doğruluk oranı :"", lsvr.score(X_test, y_test)*100)"
+979,
+980,    Doğruluk oranı : 27.59604744893701
+981,
+982,Sonuç
+983,
+984,Doğruluk oranı en yüksek olan model Gradient Boosting Regressor modeli
+985,olmuştur. Doğruluk oranını yaklaşık %63 ile tahmin etmiş oldu
